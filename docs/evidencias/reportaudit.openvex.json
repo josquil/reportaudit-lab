@@ -1,0 +1,16 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/josquil/reportaudit-lab/vex/2026-001",
+  "author": "Jose Luis Quiles <jlquiles@alu.ucam.edu>",
+  "timestamp": "2026-12-19T10:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": { "name": "CVE-2024-34069" },
+      "products": [ { "@id": "pkg:pypi/werkzeug@3.0.1" } ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "El depurador de Werkzeug no se ejecuta: app/servicio.py, L64, arranca con debug=False y escucha solo en 127.0.0.1."
+    }
+  ]
+}
