@@ -153,10 +153,10 @@ dir app analiza los archivos tal como están, y las credenciales ya estaban fuer
 | #7 | Publish the audit log and the before/after evidence | PR#22 |
 | #8 | Detect ReportAudit credentials in the whole Git history | PR#23 |
 | #9 | Make SCA and secret scanning required checks on main | PR#24, cierre manual; PR de prueba #25 cerrado sin fusionar |
-| #10 | Publish a security policy and a private vulnerability reporting channel | |
-| #11 | Release v1.0.0 with an SBOM and signed provenance | |
-| #12 | Measure supply-chain maturity with OpenSSF Scorecard | |
-| #13 | Build the CRA evidence index | |
+| #10 | Publish a security policy and a private vulnerability reporting channel | PR #26, cierre manual; simulacro de divulgación con borrador GHSA-9w38-xh2v-c425 |
+| #11 | Release v1.0.0 with an SBOM and signed provenance |PR #27, cierre manual; Release v1.0.0 verificada con sha256sum y gh attestation verify|
+| #12 | Measure supply-chain maturity with OpenSSF Scorecard | PR #28 |
+| #13 | Build the CRA evidence index | PR #29 |
 
 ## Bloque final — Publicar y demostrar (Partes O–T) 
 ### O. Secretos en el historial (Gitleaks) 
