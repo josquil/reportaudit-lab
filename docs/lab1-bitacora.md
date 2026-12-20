@@ -111,33 +111,34 @@ Sí, coinciden. Dependabot abrió 13 alertas (Werkzeug 7, Jinja2 5, Flask 1), la
    SonarQube Cloud: organización, proyecto, token y panel de resultados.
    Todos los servidores y herramientas de seguridad de GitHub Actions son  Linux, consiguiendo que el comportamiento sea igual que el pipeline. Grype y Trivy no tienen versión para Windows sobre ARM.
 2. Diferencia entre dependencia directa y transitiva, con un ejemplo de tu SBOM y de requirements.txt
-   Dependencias directas son las que eligió el equipo: Flask y PyYaml líneas de requirements.in
+   Dependencias directas son las que eligió el equipo: Flask y PyYAML líneas de requirements.in
    Dependencias transitivas llegan sin pedirlas como Werkzeug y Jinja2, que vienen dentro de Flask.
-   SBOM tiene 9 componentes Python frente a las 2 directas, por lo que 7 son transitivas.
-   En requirements.txt se estipula que cada uno trajo su paquete por ejemplo: werkzeug 3.0.1 aparece como # via flask y flask 3.0.0 aparece # via -r requirements.in.
+   El SBOM de antes tiene 9 componentes Python frente a 2 directas, por lo que 7 son transitivas; el de después tiene 8.
+   En requirements.txt se estipula que cada uno trajo su paquete por ejemplo: werkzeug 3.0.1 aparece como # via flask y flask 3.0.0 aparece # via -r requirements.in que son las versiones antiguas, actualmente está en 3.1.9.
 3. ¿Qué son un source y un sink? Señala un ejemplo real que atraviese servicio.py y reporte_auditoria.py.
    El source es por donde entra un dato que no es de confianza, como un parámetro de la URL. El sink es el punto peligroso al que llega, como una consulta SQL o una llamada al sistema operativo. Por ejemplo, request.args.get("cliente") en reportes() (servicio.py) es el source, y llega sin filtrar a cursor.execute(query) en buscar_reportes_cliente (reporte_auditoria.py), que es el sink
 4. ¿Por qué o'brien_ltd hacía fallar la consulta original, y por qué eso demuestra una inyección SQL?
    Porque pegaba el nombre dentro del texto SQL, el apóstrofo cerraba antes de tiempo la cadena, y el resto se leía como orden SQL, lo que provocaba sqlite3.OperationalError. Si un apóstrofo legítimo cambia el significado de la consulta, un texto malicioso también puede hacerlo. La solución es separar dato y orden con una consulta parametrizada.
 5. ¿Qué aporta el hook de Semgrep que no aportan SonarQube Cloud y CodeQL? ¿Por qué el hook solo no basta?
-   El hook actúa antes del commit y lo bloquea. Así el código inseguro ni siquiera llega a existir en el historial. SonarQube Cloud y CodeQL actúan después, en el PR. No basta porque vive solo en tu copia local y se puede saltar con --no-verify. Además, tu matriz muestra que Semgrep no vio H1, H2, H5 ni H6.
+   El hook actúa antes del commit y lo bloquea. Así el código inseguro ni siquiera llega a existir en el historial. SonarQube Cloud y CodeQL actúan después, en el PR. No basta porque vive solo en tu copia local y se puede saltar con --no-verify. Además, la matriz muestra que Semgrep no vio H1, H2, H5 ni H6.
 6. ¿Es un error que las herramientas no detecten lo mismo? Justifica con la matriz.
    No es un error ya que cada motor razona de forma distinta. SonarQube Cloud y CodeQL siguen el flujo de datos de extremo a extremo y cazaron H1 y H2. Semgrep, con reglas de patrón, fue el único que detectó H3 (yaml.load). CodeQL solo vio H5 de forma parcial, y Trivy no vio ninguna credencial porque no tienen formato de proveedor. Ninguna herramienta cubrió los seis hallazgos, por eso se combinan.
 7. ¿Por qué tu PR de código no cerró las alertas de Dependabot, ni el PR de Dependabot cerró las de CodeQL?
-   Son categorías distintas. Los Pull Request corrigen código propio (SAST y secretos) y no cambia versiones, así que las alertas de dependencias (SCA) siguen abiertas. El Pull Request de Dependabot solo cambia versiones en requirements.txt, así que las alertas de CodeQL, que viven en el código, siguen abiertas.
+   Son categorías distintas: los Pull Request corrigen código propio (SAST y secretos) y no cambia versiones, así que las alertas de dependencias (SCA) siguen abiertas. El pull request de Dependabot solo cambia versiones en requirements.txt, así que cierra las alertas de dependencias (SCA) pero no las de CodeQL. Estas viven en el código y se cierran solas cuando el análisis de main deja de encontrar el problema.
 8. ¿Qué diferencia hay entre borrar un secreto del código y corregir de verdad el problema?
    Borrar la línea no basta, porque la credencial sigue visible en el historial de Git, en clones y en forks. La corrección real es rotar la credencial en el proveedor y sacarla del repositorio hacia variables de entorno.
 9. ¿Qué problema resuelve un VEX que ignorar la alerta no resuelve? Explica el que redactaste.
-   Ignorar una alerta la silencia sin dejar constancia, y es la vía más común por la que se cuela un riesgo real. El VEX convierte la decisión en un documento revisable: qué, quién, cuándo y con qué argumento. El depurador de Werkzeug no se ejecuta debido a not_affected para werkzeug 3.0.1 (GHSA-2g68-c3qc-8985 / CVE-2024-34069), porque app/servicio.py arranca con debug=False y escucha solo en 127.0.0.1.
+   Ignorar una alerta la silencia sin dejar constancia, y es la vía más común por la que se cuela un riesgo real. El VEX convierte la decisión en un documento revisable: qué, quién, cuándo y con qué argumento. Declaré not_affected para werkzeug 3.0.1 (CVE-2024-34069 / GHSA-2g68-c3qc-8985) porque app/servicio.py arranca con debug=False y escucha solo en 127.0.0.1, así que el depurador no se ejecuta.
 10. ¿Qué comprueba el instalador antes de ejecutar un binario, y qué no puede garantizar, a la luz del caso Trivy de 2026?
     Comprueba que la huella SHA-256 de lo descargado coincide con la publicada, y descarga solo versiones fijadas. No puede garantizar nada si el atacante compromete la propia publicación oficial, como pasó con Trivy en 2026: la huella publicada sería la del archivo malicioso. Por eso se fijan versiones revisadas, y los equipos más exigentes verifican también la firma criptográfica.
-11.
-12.
-13.
-14.
-15.
-16.
-17.
+11. ¿Por qué gitleaks dir app no encuentra nada y gitleaks git . sí?¿Qué medida de la Parte M cierra el riesgo, y por qué borrar la línea no basta?
+dir app analiza los archivos tal como están, y las credenciales ya estaban fuera tras la Parte M. git . recorre todos los commits, y el de importación (ec266eb) todavía las contiene en app/reporte_auditoria.py. Cierra el riesgo la rotación de las credenciales en su proveedor. Borrar la línea no basta, porque siguen en el historial, en clones y en forks.
+12. Exigir pip-audit desde la Parte G habría bloqueado todos los PR, porque las dependencias eran vulnerables hasta la Parte M. Un ratchet primero lleva el sistema al nivel deseado y luego prohíbe retroceder. En mi repositorio, en G.6 exigí los dos checks SAST y en P.4 añadí SCA - pip-audit y Secretos - Gitleaks, con las dependencias ya limpias.
+13.  Dependabot avisa y propone un PR de corrección, pero no impide fusionar. SCA - pip-audit es un check del PR: si el PR introduce una vulnerabilidad conocida se pone en rojo y, al ser obligatorio, bloquea la fusión. Lo demuestra tu PR #25, donde werkzeug 3.0.1 lo puso en rojo.
+14. Un Issue es público, así que expondría la vulnerabilidad antes de que exista el parche. SECURITY.md dice dónde informar (el canal privado), qué plazos esperar (3 y 10 días hábiles, y 90 días de divulgación) y hasta cuándo hay soporte. Además da garantías al investigador (safe harbour), y GitHub la muestra en Security Policy.
+15.  Demuestra que el archivo lo produjo tu workflow publicar-version.yml, desde tu repositorio y la etiqueta v1.0.0, y que nadie lo modificó después. No demuestra que el código sea seguro: eso lo garantizan los checks y el SBOM. SHA256SUMS no basta porque un atacante que cambie el archivo también puede cambiar las huellas. La firma Sigstore, en cambio, no se puede falsificar.
+16. No, no es un problema de seguridad: el repositorio tiene menos de 90 días y Maintained mide actividad reciente. Enseña que Scorecard mide prácticas, no seguridad real, y que cada nota se lee con su motivo y su contexto.
+17. Es personal: compara tu respuesta B5 de la Práctica 2 con el expediente. Lo que sigue sin existir, según la guía, es la evaluación de riesgos documentada, la documentación técnica del Anexo VII, la declaración UE de conformidad y el marcado CE.
 
 ## Backlog del laboratorio (Issues)
 
@@ -147,12 +148,65 @@ Sí, coinciden. Dependabot abrió 13 alertas (Werkzeug 7, Jinja2 5, Flask 1), la
 | #2 | Run SAST (SonarQube Cloud and CodeQL) on every pull request | PR #15 |
 | #3 | Block insecure commits with a Semgrep pre-commit hook | PR #16 |
 | #4 | Enable Dependabot alerts and security updates | PR #17, cierre manual |
-| #5 | Remediate the findings of the security audit | |
-| #6 | Upgrade the vulnerable dependencies | |
-| #7 | Publish the audit log and the before/after evidence | |
-| #8 | Detect ReportAudit credentials in the whole Git history | |
-| #9 | Make SCA and secret scanning required checks on main | |
-| #10 | Publish a security policy and a private vulnerability reporting channel | |
-| #11 | Release v1.0.0 with an SBOM and signed provenance | |
-| #12 | Measure supply-chain maturity with OpenSSF Scorecard | |
-| #13 | Build the CRA evidence index | |
+| #5 | Remediate the findings of the security audit | PR #21 |
+| #6 | Upgrade the vulnerable dependencies | PR#20 (Dependabot), cierre manual  |
+| #7 | Publish the audit log and the before/after evidence | PR#22 |
+| #8 | Detect ReportAudit credentials in the whole Git history | PR#23 |
+| #9 | Make SCA and secret scanning required checks on main | PR#24, cierre manual; PR de prueba #25 cerrado sin fusionar |
+| #10 | Publish a security policy and a private vulnerability reporting channel | PR #26, cierre manual; simulacro de divulgación con borrador GHSA-9w38-xh2v-c425 |
+| #11 | Release v1.0.0 with an SBOM and signed provenance |PR #27, cierre manual; Release v1.0.0 verificada con sha256sum y gh attestation verify|
+| #12 | Measure supply-chain maturity with OpenSSF Scorecard | PR #28 |
+| #13 | Build the CRA evidence index | PR #29 |
+
+## Bloque final — Publicar y demostrar (Partes O–T) 
+### O. Secretos en el historial (Gitleaks) 
+| Escaneo | Comando | N.º de hallazgos | Commit(s) donde aparecen | 
+|---|---|---|---| 
+| Código actual, reglas por defecto | `gitleaks dir app` | 0 | - | 
+| Historial, reglas por defecto | `gitleaks git .` |1 (generic-api-key, línea 21) | ec266eb | 
+| Historial, con regla propia | `gitleaks git . -c .gitleaks.toml` | 2 (reportaudit-hardcoded-credential, líneas 21 y 22) | ec266eb | 
+| Historial, tras .gitleaksignore | `gitleaks git . -c .gitleaks.toml` | 0 (no leaks found) | - | 
+¿Por qué el código actual está limpio y el historial no? ¿Qué medida de la Parte M cierra el riesgo  y cuál no lo cierra?
+El código actual está limpio porque la Parte M sacó las credenciales a variables de entorno, pero el historial conserva el commit de importación con ellas. La medida que cierra el riesgo es rotar las credenciales en su proveedor. Sacarlas del código evita que se repita, pero no lo cierra, porque los commits antiguos siguen en GitHub, en clones y en forks.
+
+### P. Puertas obligatorias en main 
+| Check | ¿Exigido en main? | Resultado en el PR de prueba (test/puerta-sca) |
+|---|---|---|
+| SAST - SonarQube Cloud | Sí | Verde |
+| SAST - CodeQL | Sí | Verde |
+| SCA - pip-audit | Sí | Rojo: werkzeug 3.0.1 |
+| Secretos - Gitleaks | Sí | Verde | 
+
+### Q. Divulgación coordinada (simulacro) 
+- Informe recibido de (usuario de GitHub): prin22
+- Identificador del borrador de aviso (GHSA-…): GHSA-9w38-xh2v-c425#advisory-comment-461050 
+- Severidad y vector CVSS: 
+- CWE: CWE-89
+- Versiones afectadas / versión corregida: < 1.0.0 / 1.0.0
+
+### R. Versión 1.0.0 verificable
+
+| Comprobación | Comando | Resultado |
+|---|---|---|
+| Huellas SHA-256 | `sha256sum -c SHA256SUMS` | `reportaudit-1.0.0.tar.gz: OK` y `reportaudit-sbom.cdx.json: OK` |
+| Procedencia (SLSA) | `gh attestation verify reportaudit-1.0.0.tar.gz --repo josquil/reportaudit-lab` | `Verification succeeded!` con 1 atestación. Workflow `.github/workflows/publicar-version.yml@refs/tags/v1.0.0` y predicado `https://slsa.dev/provenance/v1` |
+| SBOM atestado | `gh attestation verify reportaudit-1.0.0.tar.gz --repo josquil/reportaudit-lab --predicate-type https://cyclonedx.org/bom` | `Verification succeeded!` con 1 atestación. Mismo workflow y etiqueta `v1.0.0` |
+| Archivo alterado | `gh attestation verify alterado.tar.gz --repo josquil/reportaudit-lab` | Falla: `HTTP 404: Not Found` al buscar atestaciones para el digest `sha256:43dd1510…fc71`, porque no existe ninguna atestación para ese archivo |
+
+### S. Madurez (OpenSSF Scorecard) 
+| Check | Puntuación (0–10) | Qué la explica | 
+|---|---|---| 
+| Puntuación global | 7.1 | | 
+| Maintained | 0 | El repositorio se creó hace poco | 
+| Contributors | 0 | No tiene ninguna contrinución | 
+| CII-Best-Practices| 0 | No hay ninguna buena práctica según OpenSSF | 
+| License | 0 | No hay ninguna licencia | 
+| Fuzzing | 0 | No hay pruebas de fuzzing (pruebas automatizadas con entradas aleatorias o inesperadas). | 
+
+### T. Expediente de evidencias
+
+Ver `docs/cra/expediente-evidencias.md`.
+
+Comparación con mi respuesta B5 de la Práctica 2:
+- Evidencia que imaginé y ahora existe de verdad: la protección de `main` (Pull Request, una aprobación y cuatro checks obligatorios), el SBOM CycloneDX atestado en la Release v1.0.0, la política `SECURITY.md` con canal privado de vulnerabilidades y el borrador de aviso del simulacro.
+- Evidencia que sigue sin existir: la evaluación de riesgos documentada, la documentación técnica completa del Anexo VII, la declaración UE de conformidad y el marcado CE.
