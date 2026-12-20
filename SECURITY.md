@@ -2,7 +2,7 @@
 ## Supported versions
 | Version | Supported | End of security support |
 |---------|--------------------|-------------------------|
-| 1.x | :white_check_mark: | 2031-10-31 |
+| 1.x | :white_check_mark: | 2032-01-31 |
 | < 1.0 | :x: | — |
 ## Reporting a vulnerability
 Please **do not** open a public issue. Report it privately through GitHub:
