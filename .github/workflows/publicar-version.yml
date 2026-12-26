@@ -18,7 +18,7 @@ jobs:
       - name: Descargar el código de la etiqueta
         uses: actions/checkout@v6
       - name: Generar el SBOM (CycloneDX) antes de empaquetar
-        uses: anchore/sbom-action@v0.24.3
+        uses: anchore/sbom-action@v0.24.4
         with:
           path: .
           format: cyclonedx-json
